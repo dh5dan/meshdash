@@ -4,6 +4,8 @@ FEATURE: MHeard-Parser für FW ≥ 4.40 an den neuen HTML-Aufbau angepasst.
 FEATURE: Mheard-Nachbarn aus Node anzeigen (ab FW ≥ 4.40)
 FEATURE: Anzeige Node-Firmware neben Node-IP im unteren Bereich.
 FIX: Darstellung der Mheard-Nachbarn-Tabelle für Apple/iOS angepasst.
+Bugfix: SQLite Migrations.db lock
+FEATURE: Deprecation Warnings für PHP 8.5 behoben
 
 ######################
 Version 1.11.04 SQL

@@ -356,7 +356,8 @@ function getLatestRelease(): void
     {
         die('Fehler: ' . curl_error($ch));
     }
-    curl_close($ch);
+
+    #curl_close($ch);
 
     $releaseData = json_decode($response, true);
     if (!$releaseData)
@@ -405,7 +406,8 @@ function getLatestChangelog()
     {
         die('Fehler: ' . curl_error($ch));
     }
-    curl_close($ch);
+
+    #curl_close($ch);
 
     $releaseData = json_decode($response, true);
 

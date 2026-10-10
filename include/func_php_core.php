@@ -929,12 +929,12 @@ function logRotate(): bool|array
 }
 function isMobile(): bool
 {
-    return (bool) preg_match('/(android|iphone|ipad|ipod|blackberry|windows phone)/i', $_SERVER['HTTP_USER_AGENT']);
+    return (bool) preg_match('/(android|iphone|ipad|ipod|blackberry|windows phone)/i', ($_SERVER['HTTP_USER_AGENT'] ?? ''));
 }
 
 function isMobileApple(): bool
 {
-    return (bool) preg_match('/(iphone|ipad|ipod)/i', $_SERVER['HTTP_USER_AGENT']);
+    return (bool) preg_match('/(iphone|ipad|ipod)/i', ($_SERVER['HTTP_USER_AGENT'] ?? ''));
 }
 
 function checkBgTask($task): bool|string|null
@@ -1550,7 +1550,7 @@ function callWindowsBackgroundTask($taskFile, $execDir = ''): bool
         echo 'Curl error: ' . curl_errno($ch);
     }
 
-    curl_close($ch);
+    #curl_close($ch);
 
     if ($debugFlag === true)
     {
@@ -1614,7 +1614,7 @@ function callMessagePage(): bool
         file_put_contents('log/debug_call_message.log', $callMsgText, FILE_APPEND);
     }
 
-    curl_close($ch);
+    #curl_close($ch);
 
     if ($debugFlag === true)
     {
@@ -2410,11 +2410,11 @@ function checkLoraNewGui(): array
         file_put_contents($errorFile, $errorText,FILE_APPEND);
 
         echo '<br><span class="failureHint">Kann Node mit IP: ' . $loraIp . ' zur Prüfung auf neue GUI nicht erreichen!</span>';
-        curl_close($ch);
+        #curl_close($ch);
         return $returnArray;
     }
 
-    curl_close($ch);
+    #curl_close($ch);
     $jsonContent = json_decode($response, true);
 
     #Alte GUI erkannt
@@ -2520,7 +2520,7 @@ function callAjaxMheard(): bool|string
     if ($response === false)
     {
         $error = curl_error($ch);
-        curl_close($ch);
+        #curl_close($ch);
 
         // KEINE Exception mehr
         echo "<br>callAjaxMheard cURL Fehler: " . $error."<br>";
@@ -2528,7 +2528,7 @@ function callAjaxMheard(): bool|string
         return false;
     }
 
-    curl_close($ch);
+    #curl_close($ch);
 
     return $response;
 }
