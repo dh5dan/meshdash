@@ -119,7 +119,7 @@ while (true)
             echo 'Curl error: ' . curl_errno($ch);
         }
 
-        curl_close($ch);
+        #curl_close($ch);
     }
 
     // Prüfen, ob Pid existiert

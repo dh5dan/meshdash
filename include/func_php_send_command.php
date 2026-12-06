@@ -56,11 +56,11 @@ function sendCommand($loraCmd, $loraIp): bool
         echo '<span>Curl error: ' . curl_error($ch) . '</span>';
         echo '<br>';
         echo '<br>';
-        curl_close($ch);
+        #curl_close($ch);
         return false;
     }
 
-    curl_close($ch);
+    #curl_close($ch);
 
     if ($debugFlag === true)
     {

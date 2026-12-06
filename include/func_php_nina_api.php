@@ -108,12 +108,12 @@ function getNinaData(array $params): array|bool
     if ($response === false)
     {
         $error = curl_error($ch);
-        curl_close($ch);
+        #curl_close($ch);
         echo "NINA cURL Fehler: " . $error;
         return false;
     }
 
-    curl_close($ch);
+    #curl_close($ch);
 
     if (empty($response))
     {
