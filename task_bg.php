@@ -7,8 +7,8 @@ chdir(__DIR__);
 require_once 'dbinc/param.php';
 require_once 'include/func_php_core.php';
 
-$taskFile  = trim($_REQUEST['taskFile']);
-$execDir   = trim($_REQUEST['execDir']);
+$taskFile  = trim($_REQUEST['taskFile'] ?? '');
+$execDir   = trim($_REQUEST['execDir'] ?? '');
 $logDir    = 'log/';
 $debugFile = $logDir . 'debug_task_bg.log';
 
@@ -25,11 +25,36 @@ if ($debugFlag === true)
 {
     echo "<br>taskFile:$taskFile";
     echo "<br>execDir:$execDir";
-    $errorText = date('Y-m-d H:i:s') . " taskFile:$taskFile execDir:$execDir suffix:" . substr($taskFile,-3) . "<--\n";
+    $errorText = date('Y-m-d H:i:s') . " taskFile:$taskFile execDir:$execDir suffix:"
+        . substr($taskFile,-3) . "<--\n";
     file_put_contents($debugFile, $errorText, FILE_APPEND);
 
     $errorText = date('Y-m-d H:i:s') . " winPhpCliPath:$winPhpCliPath<--\n";
     file_put_contents($debugFile, $errorText, FILE_APPEND);
+}
+
+#Allowlist für statische Skripte
+$allowedTasks = [
+    '' => [
+        'udp_receiver.php',
+        'cron_loop.php',
+        'cron_loop_mheard.php',
+        'cron_loop_get_sensordata.php',
+        'cron_beacon_loop.php',
+    ],
+];
+
+if ($execDir !== 'execute'
+    && !in_array($taskFile, $allowedTasks[$execDir] ?? [], true))
+{
+    http_response_code(403);
+    exit('Task nicht erlaubt.');
+}
+
+if ($execDir === 'execute' && basename($taskFile) !== $taskFile)
+{
+    http_response_code(403);
+    exit('Ungültiger Skriptname.');
 }
 
 #Execute Skript in SubDir
@@ -38,19 +63,21 @@ if ($execDir != '')
     chdir($execDir);
 }
 
-if (substr($taskFile,-3) == 'cmd' || substr($taskFile,-3) == 'bat')
+if (str_ends_with($taskFile, 'cmd') || str_ends_with($taskFile, 'bat'))
 {
     if ($debugFlag === true)
     {
-        $errorText = date('Y-m-d H:i:s') . " Führe CMD aus: pclose(popen('start /B cmd /c ' . escapeshellarg($taskFile), 'r'));" . "<--\n";
+        $errorText = date('Y-m-d H:i:s')
+            . " Führe CMD aus: pclose(popen('start /B cmd /c ' . escapeshellarg($taskFile), 'r'));" . "<--\n";
         file_put_contents($debugFile, $errorText, FILE_APPEND);
     }
 
     //Verhindert Timeout unter Windows. Shoot an forget.
-     pclose(popen('start /B cmd /c ' . escapeshellarg($taskFile), 'r'));
+     pclose(popen('start /B cmd /c '
+         . escapeshellarg($taskFile), 'r'));
 }
 
-if (substr($taskFile,-3) == 'php')
+if (str_ends_with($taskFile, 'php'))
 {
     $winPhpCliPath = $winPhpCliPath == '' ? 'php' : $winPhpCliPath;
 
@@ -64,7 +91,8 @@ if (substr($taskFile,-3) == 'php')
     {
         if ($debugFlag === true)
         {
-            $errorText = date('Y-m-d H:i:s') . " Führe CMD aus: exec('start /B $winPhpCliPath -f ' . $taskFile);" . "<--\n";
+            $errorText = date('Y-m-d H:i:s')
+                . " Führe CMD aus: exec('start /B $winPhpCliPath -f ' . $taskFile);" . "<--\n";
             file_put_contents($debugFile, $errorText, FILE_APPEND);
         }
 
@@ -93,15 +121,18 @@ if (substr($taskFile,-3) == 'php')
     {
         if ($debugFlag === true)
         {
-            $errorText = date('Y-m-d H:i:s') . " Führe LINUX-CMD aus: start /B php -f  ' . $taskFile);" . "<--\n";
+            $errorText = date('Y-m-d H:i:s')
+                . " Führe LINUX-CMD aus: start /B php -f  ' . $taskFile);" . "<--\n";
             file_put_contents($debugFile, $errorText, FILE_APPEND);
 
-            $errorText = date('Y-m-d H:i:s') . " Aktueller SkriptPfad:  ' . __FILE__);" . "<--\n";
+            $errorText = date('Y-m-d H:i:s')
+                . " Aktueller SkriptPfad:  ' . __FILE__);" . "<--\n";
             file_put_contents($debugFile, $errorText, FILE_APPEND);
         }
 
         //Verhindert Timeout unter Windows.
         //Funktioniert aber nicht unter windows
-        pclose(popen('start /B php -f ' . escapeshellarg($taskFile), 'r'));
+        pclose(popen('start /B php -f '
+            . escapeshellarg($taskFile), 'r'));
     }
 }

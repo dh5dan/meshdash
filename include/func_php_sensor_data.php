@@ -111,20 +111,31 @@ function getSensorData2($loraIp, int $mode = 0): bool|array
 
             switch ($key)
             {
-                case 'BME(P)280':
-                case 'BME680':
-                case 'MCU811':
-                case 'LPS33':
-                case '1-Wire':
-                case 'Temperature':
-                case 'Tout':
-                case 'Humidity':
-                case 'QFE':
-                case 'QNH':
-                case 'Altitude asl':
-                case 'Gas':
-                case 'eCO2':
-                $wxArray[$key] = $value;
+                case 'bme_p_280':
+                case 'bme680':
+                case 'mcu811':
+                case 'bmp390':
+
+                case 'aht20':
+                case 'sht21':
+                case 'ina226':
+
+                case 'lps33':
+                case '1_wire':
+                case 'temperature':
+                case 'temperature__i2c_':
+                case 'tout':
+                case 'tout__1_wire_':
+                case 'humidity':
+                case 'qfe':
+                case 'qnh':
+                case 'altitude_asl':
+                case 'gas':
+                case 'eco2':
+                    $key = $key == 'temperature__i2c_' ? 'temperature' : $key;
+                    $key = $key == 'tout__1_wire_' ? 'tout' : $key;
+
+                    $wxArray[$key] = $value;
                     break;
 
                 default:
@@ -1316,7 +1327,7 @@ function setSensorAlertCounter($sensor, $sensorType): bool
 }
 function setSensorData2($sensorData): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensordata.db';
     $dbFilenameRoot = 'database/sensordata.db';

@@ -1,80 +1,143 @@
 <script>
     $(function ($) {
 
+        const maxMainGroups = 50;
+        const deletedMainGroupIds = [];
+        const groupNumberPattern = /^(?:[1-9][0-9]{0,4})$/;
+
+        function renumberMainGroups()
+        {
+            $("#mainGroupRows .mainGroupRow").each(function (index)
+            {
+                $(this).find('.visibleGroupNumber').text(index + 1);
+            });
+
+            $("#btnAddMainGroup").prop('disabled', $("#mainGroupRows .mainGroupRow").length >= maxMainGroups);
+        }
+
+        $("#btnAddMainGroup").on("click", function ()
+        {
+            if ($("#mainGroupRows .mainGroupRow").length >= maxMainGroups)
+            {
+                return false;
+            }
+
+            const row = $('<tr class="mainGroupRow" data-group-id="">'
+                + '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> <span class="visibleGroupNumber"></span>:'
+                + ' <button type="button" class="removeMainGroup" aria-label="Gruppe entfernen" title="Gruppe entfernen">&times;</button></td>'
+                + '<td><input type="text" class="groupIdField mainGroupNumber" value="" placeholder="1-99999" /></td>'
+                + '<td class="tdCenter"><input type="checkbox" class="mainGroupEnabled" value="1" /></td>'
+                + '<td class="tdCenter"><input type="checkbox" class="mainGroupSound" value="1" /></td></tr>');
+
+            $("#mainGroupRows").append(row);
+            renumberMainGroups();
+            return false;
+        });
+
+        $(document).on("click", ".removeMainGroup", function ()
+        {
+            const row = $(this).closest('.mainGroupRow');
+            const groupId = row.attr('data-group-id');
+
+            if (groupId !== '')
+            {
+                deletedMainGroupIds.push(String(groupId));
+            }
+
+            row.remove();
+            renumberMainGroups();
+            return false;
+        });
+
+        $("#frmGrpDefinition").on("submit", function ()
+        {
+            if ($("#sendData").val() !== '1')
+            {
+                return true;
+            }
+
+            const originalIds = JSON.parse($("#mainGroupRows").attr('data-original-ids') || '[]');
+            const rows = [];
+
+            $("#mainGroupRows .mainGroupRow").each(function ()
+            {
+                const row = $(this);
+                const groupId = row.attr('data-group-id');
+                rows.push({
+                    id: groupId === '' ? null : String(groupId),
+                    number: String(row.find('.mainGroupNumber').val() || ''),
+                    enabled: row.find('.mainGroupEnabled').is(':checked'),
+                    sound: row.find('.mainGroupSound').is(':checked')
+                });
+            });
+
+            $("#groupsPayload").val(JSON.stringify({
+                version: 1,
+                originalIds: originalIds,
+                rows: rows,
+                deletedIds: deletedMainGroupIds
+            }));
+        });
+
         $("#btnSaveGrpDefinition").on("click", function ()
         {
-            let groupNumber1      = $("#groupNumber1").val();
-            let groupNumber2      = $("#groupNumber2").val();
-            let groupNumber3      = $("#groupNumber3").val();
-            let groupNumber4      = $("#groupNumber4").val();
-            let groupNumber5      = $("#groupNumber5").val();
-            let groupNumber9      = $("#groupNumber9").val();
+            let titleMsg = 'Hinweis';
+            let outputMsg = '';
+            let width = 500;
+            const rows = $("#mainGroupRows .mainGroupRow");
 
-            let groupNumber1Enabled = $("#groupNumber1Enabled").is(":checked");
-            let groupNumber2Enabled = $("#groupNumber2Enabled").is(":checked");
-            let groupNumber3Enabled = $("#groupNumber3Enabled").is(":checked");
-            let groupNumber4Enabled = $("#groupNumber4Enabled").is(":checked");
-            let groupNumber5Enabled = $("#groupNumber5Enabled").is(":checked");
-            let groupNumber9Enabled = $("#groupNumber9Enabled").is(":checked");
-
-            let msgExportGroup    = $("#msgExportGroup").val().trim();
-            let msgExportEnable   = $("#msgExportEnable").is(":checked");
-
-            let titleMsg    = 'Hinweis';
-            let outputMsg   = 'Jetzt alle Settings speichern?';
-            let width       = 500;
-            let sendData    = 1;
-            let pattern     = /^(?:[1-9][0-9]{0,4})$/;
-            let numberPattern   = /^\d+$/;
-            let callSignPattern = /^[A-Z0-9]{1,2}[0-9][A-Z0-9]{1,4}$/i
-
-            if (!pattern.test(groupNumber1) && groupNumber1Enabled === true)
+            if (rows.length > maxMainGroups)
             {
-                outputMsg = 'Der Wert bei Gruppe1 ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
+                outputMsg = 'Es sind höchstens 50 Hauptgruppen zulässig.';
+                dialog(outputMsg, titleMsg, width);
                 return false;
             }
 
-            if (!pattern.test(groupNumber2) && groupNumber2Enabled === true)
+            const activeNumbers = [];
+            let validationError = '';
+            rows.each(function ()
             {
-                outputMsg = 'Der Wert bei Gruppe2 ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
+                const row = $(this);
+                const number = String(row.find('.mainGroupNumber').val() || '').trim();
+                const enabled = row.find('.mainGroupEnabled').is(':checked');
+
+                if (enabled && !groupNumberPattern.test(number))
+                {
+                    validationError = 'Aktive Hauptgruppen benötigen eine Gruppennummer von 1 bis 99999.';
+                    return false;
+                }
+
+                if (enabled && activeNumbers.includes(number))
+                {
+                    validationError = 'Aktive Hauptgruppen dürfen keine doppelten Gruppennummern besitzen.';
+                    return false;
+                }
+
+                if (enabled)
+                {
+                    activeNumbers.push(number);
+                }
+            });
+
+            if (validationError !== '')
+            {
+                dialog(validationError, titleMsg, 600);
                 return false;
             }
 
-            if (!pattern.test(groupNumber3) && groupNumber3Enabled === true)
+            const emergencyNumber = $("#groupNumberEmergency").val();
+            const emergencyEnabled = $("#groupEnabledEmergency").is(":checked");
+            if (emergencyEnabled && !groupNumberPattern.test(emergencyNumber))
             {
-                outputMsg = 'Der Wert bei Gruppe3 ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
+                outputMsg = 'Der Wert der Notfall-Gruppe muss zwischen 1 und 99999 liegen.';
+                dialog(outputMsg, titleMsg, 600);
                 return false;
             }
 
-            if (!pattern.test(groupNumber4) && groupNumber4Enabled === true)
-            {
-                outputMsg = 'Der Wert bei Gruppe4 ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
-                return false;
-            }
-
-            if (!pattern.test(groupNumber5) && groupNumber5Enabled === true)
-            {
-                outputMsg = 'Der Wert bei Gruppe5 ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
-                return false;
-            }
-
-            if (!pattern.test(groupNumber9) && groupNumber9Enabled === true)
-            {
-                outputMsg = 'Der Wert bei Notfall-Gruppe ist keine Ganze Zahl oder'
-                outputMsg += '<br>liegt nicht im Gültigkeitsbereich 1-99999';
-                dialog(outputMsg, titleMsg, width)
-                return false;
-            }
+            let msgExportGroup = $("#msgExportGroup").val().trim();
+            let msgExportEnable = $("#msgExportEnable").is(":checked");
+            let numberPattern = /^\d+$/;
+            let callSignPattern = /^[A-Z0-9]{1,2}[0-9][A-Z0-9]{1,4}$/i;
 
             if (msgExportEnable === true && msgExportGroup === '')
             {
@@ -111,11 +174,12 @@
                 }
             }
 
-            $("#sendData").val(sendData);
+            $("#sendData").val(1);
             $("#frmGrpDefinition").trigger('submit');
-
             return false;
         });
+
+        renumberMainGroups();
 
         $("#btnGrpDefinitionReload").on("click", function ()
         {

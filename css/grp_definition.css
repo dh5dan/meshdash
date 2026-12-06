@@ -49,6 +49,25 @@ body {
     max-width: 55px;
 }
 
+#btnAddMainGroup {
+    max-width: 250px;
+}
+
+#btnAddMainGroup:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.removeMainGroup {
+    border: 0;
+    background: transparent;
+    color: var(--grp-definition-text-color-failure);
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 1px 5px;
+}
+
 .tdCenter {
     text-align: center;
 }

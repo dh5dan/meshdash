@@ -11,7 +11,6 @@
             $("#frmSensorData").trigger('submit');
         });
 
-
        ///////////// Dialog Section
 
        function dialogConfirm(output_msg, title_msg, width, sendData) {

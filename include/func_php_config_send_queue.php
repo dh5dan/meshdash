@@ -7,7 +7,7 @@ function saveSendQueueSettings(): bool
     $intervalFilenameRoot = $execDir . '/' . CRON_CONF_FILE;
     $intervalFilename     = $basename == 'menu' ? $intervalFilenameSub : $intervalFilenameRoot;
 
-    $sendQueueInterval = trim($_REQUEST['sendQueueInterval']) ?? 20;
+    $sendQueueInterval = trim($_REQUEST['sendQueueInterval'] ?? 20);
     setParamData('sendQueueInterval', $sendQueueInterval);
 
     $sendQueueMode = $_REQUEST['sendQueueMode'] ?? 0;

@@ -1,5 +1,5 @@
 <?php
-const VERSION = '1.11.08';
+const VERSION = '1.11.10Pre1207_0340';
 date_default_timezone_set('Europe/Berlin');
 
 if (PHP_SAPI === 'cli')
