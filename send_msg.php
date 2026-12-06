@@ -1,15 +1,15 @@
 <?php
-echo '<!DOCTYPE html>';
-echo '<html lang="de">';
-echo '<meta charset="UTF-8">';
-echo '<head><title>Bottom</title>';
-echo '<meta http-equiv="content-type" content="text/html; charset=utf-8">';
+#echo '<!DOCTYPE html>';
+#echo '<html lang="de">';
+#echo '<meta charset="UTF-8">';
+#echo '<head><title>Bottom</title>';
+#echo '<meta http-equiv="content-type" content="text/html; charset=utf-8">';
 
 #Prevents UTF8 Errors on misconfigured php.ini
 ini_set( 'default_charset', 'UTF-8' );
 
-echo '</head>';
-echo '<body>';
+#echo '</head>';
+#echo '<body>';
 
 require_once 'dbinc/param.php';
 require_once 'include/func_php_core.php';
@@ -25,7 +25,7 @@ if ($txMsg != '')
     #Begrenze max. Zeichenlänge
     if (strlen($txMsg) > 150)
     {
-        $errMsg = htmlspecialchars(utf8_encode("Maximale Zeichen länge von 150 Zeichen überschritten. Abbruch!"));
+        $errMsg = htmlspecialchars("Maximale Zeichenlänge von 150 Zeichen überschritten. Abbruch!");
         header("Location: bottom.php?errMsg=" . $errMsg
             . "&msgText=" . $txMsg
             . "&dm=" . $directMessage);
@@ -51,6 +51,6 @@ if ($txMsg != '')
 header("Location: bottom.php?dm=" . $directMessage
     . "&group=" . $group);
 
-echo '</body>';
-echo '</html>';
+#echo '</body>';
+#echo '</html>';
 exit();
