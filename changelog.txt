@@ -1,3 +1,12 @@
+Version 1.11.08 SQL
+
+Bugfix:  Docker NGINX "Cannot modify header information - headers already"
+FEATURE: Anzeige des Node.Calls im Browsertab
+Bugfix:  SQLite Migrations.db lock
+FEATURE: Deprecation Warnings für PHP 8.5 behoben
+
+########################################
+
 Version 1.11.06 SQL
 
 FEATURE: MHeard-Parser für FW ≥ 4.40 an den neuen HTML-Aufbau angepasst.
