@@ -248,6 +248,9 @@ function getLoraInfo2($loraIp): array
                 case 'ip_address':
                 case 'gw_address':
                 case 'dns_address':
+                case 'ntp_address':
+                case 'blocked_calls':
+                case 'mtu':
                 case 'sub_mask':
                     $info[$key] = $value;
                     break;
@@ -256,10 +259,102 @@ function getLoraInfo2($loraIp): array
                     $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
                     foreach ($lines as $line)
                     {
-                        if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
                         {
                             $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
                             $info['settings'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'display':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['display'][$settingKey] = $matches[2];
+                        }
+                    }
+                    break;
+
+                case 'network':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['network'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'position':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['position'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'sensors':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['sensors'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'messaging':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['messaging'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'neighbourhood':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['neighbourhood'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'debug':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $info['debug'][$settingKey] = strtolower($matches[2]);
                         }
                     }
                     break;
@@ -498,6 +593,125 @@ function showLoraInfo2($localInfoArray)
     }
 
     echo '<tr>';
+    echo '<td>Display:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['display']) && is_array($localInfoArray['display']))
+    {
+        foreach ($localInfoArray['display'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Network:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['network']) && is_array($localInfoArray['network']))
+    {
+        foreach ($localInfoArray['network'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Position:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['position']) && is_array($localInfoArray['position']))
+    {
+        foreach ($localInfoArray['position'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Sensors:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['sensors']) && is_array($localInfoArray['sensors']))
+    {
+        foreach ($localInfoArray['sensors'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Messaging:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['messaging']) && is_array($localInfoArray['messaging']))
+    {
+        foreach ($localInfoArray['messaging'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Neighbourhood:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['neighbourhood']) && is_array($localInfoArray['neighbourhood']))
+    {
+        foreach ($localInfoArray['neighbourhood'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
+    echo '<td>Debug:</td>';
+    echo '<td colspan="2">&nbsp;</td>';
+    echo '</tr>';
+
+    if (isset($localInfoArray['debug']) && is_array($localInfoArray['debug']))
+    {
+        foreach ($localInfoArray['debug'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    echo '<tr>';
     echo '<td>APRS-TXT:</td>';
     echo '<td colspan="2">' . ($localInfoArray['aprs_text'] ?? '') . '</td>';
     echo '</tr>';
@@ -558,6 +772,11 @@ function showLoraInfo2($localInfoArray)
     echo '</tr>';
 
     echo '<tr>';
+    echo '<td>MTU:</td>';
+    echo '<td colspan="2">' . ($localInfoArray['mtu'] ?? '') . '</td>';
+    echo '</tr>';
+
+    echo '<tr>';
     echo '<td>IP-Adresse:</td>';
     echo '<td colspan="2">' . ($localInfoArray['ip_address'] ?? '') . '</td>';
     echo '</tr>';
@@ -575,6 +794,16 @@ function showLoraInfo2($localInfoArray)
     echo '<tr>';
     echo '<td>Subnetz-Maske:</td>';
     echo '<td colspan="2">' . ($localInfoArray['sub_mask'] ?? '') . '</td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<td>NTP-Adresse:</td>';
+    echo '<td colspan="2">' . ($localInfoArray['ntp_address'] ?? '') . '</td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<td>Blocked Calls:</td>';
+    echo '<td colspan="2">' . ($localInfoArray['blocked_calls'] ?? '') . '</td>';
     echo '</tr>';
 }
 

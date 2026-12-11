@@ -1,15 +1,6 @@
 <?php
-#echo '<!DOCTYPE html>';
-#echo '<html lang="de">';
-#echo '<meta charset="UTF-8">';
-#echo '<head><title>Bottom</title>';
-#echo '<meta http-equiv="content-type" content="text/html; charset=utf-8">';
-
 #Prevents UTF8 Errors on misconfigured php.ini
 ini_set( 'default_charset', 'UTF-8' );
-
-#echo '</head>';
-#echo '<body>';
 
 require_once 'dbinc/param.php';
 require_once 'include/func_php_core.php';
@@ -26,9 +17,13 @@ if ($txMsg != '')
     if (strlen($txMsg) > 150)
     {
         $errMsg = htmlspecialchars("Maximale Zeichenlänge von 150 Zeichen überschritten. Abbruch!");
-        header("Location: bottom.php?errMsg=" . $errMsg
-            . "&msgText=" . $txMsg
-            . "&dm=" . $directMessage);
+
+        header('Location: bottom.php?' . http_build_query([
+                'errMsg'  => $errMsg,
+                'msgText' => $txMsg,
+                'dm'      => $directMessage,
+            ]));
+
         exit();
     }
 
@@ -40,17 +35,21 @@ if ($txMsg != '')
     if ($resSetTxQueue === false)
     {
         $errMsg = "Fehler beim Speichern in Send-Queue. Abbruch!";
-        header("Location: bottom.php?errMsg=" . $errMsg
-            . "&msgText=" . $txMsg
-            . "&dm=" . $directMessage
-            . "&group=" . $group);
+
+        header('Location: bottom.php?' . http_build_query([
+                'errMsg'  => $errMsg,
+                'msgText' => $txMsg,
+                'dm'      => $directMessage,
+                'group'   => $group,
+            ]));
+
         exit();
     }
 }
 
-header("Location: bottom.php?dm=" . $directMessage
-    . "&group=" . $group);
+header('Location: bottom.php?' . http_build_query([
+        'dm'    => $directMessage,
+        'group' => $group,
+    ]));
 
-#echo '</body>';
-#echo '</html>';
 exit();

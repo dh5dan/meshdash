@@ -88,8 +88,8 @@ function initDatabases(): bool
     else
     {
         checkDbIntegrity('groups');
-        checkDbUpgrade('groups');
     }
+    checkDbUpgrade('groups');
 
     if (!file_exists('database/tx_queue.db'))
     {
@@ -1498,6 +1498,215 @@ function checkDbUpgrade($database): void
         $paramStartBgProcess['task'] = 'udp';
         startBgProcess($paramStartBgProcess);
     }
+
+    if ($database === 'groups')
+    {
+        migrateEmergencyGroupId();
+    }
+}
+
+function emergencyGroupMigrationApplied(string $migrationDbFilename, string $migrationKey): bool
+{
+    if (!is_file($migrationDbFilename))
+    {
+        throw new RuntimeException('Die MeshDash-Migrationsdatenbank fehlt; EmergencyGroup-Migration wurde nicht ausgeführt.');
+    }
+
+    $migrationDb = new SQLite3($migrationDbFilename, SQLITE3_OPEN_READONLY);
+    $migrationDb->busyTimeout(defined('SQLITE3_BUSY_TIMEOUT') ? SQLITE3_BUSY_TIMEOUT : 5000);
+
+    try
+    {
+        $result = $migrationDb->querySingle(
+            "SELECT migration_counter FROM db_migrations WHERE migration_key = '" . SQLite3::escapeString($migrationKey) . "'",
+            true
+        );
+    }
+    catch (Throwable $exception)
+    {
+        $migrationDb->close();
+        throw new RuntimeException('Der Migrationsstatus für EmergencyGroup konnte nicht gelesen werden.', 0, $exception);
+    }
+
+    $migrationDb->close();
+
+    return is_array($result) && (int) ($result['migration_counter'] ?? 0) >= 1;
+}
+
+function migrateEmergencyGroupId(
+    string $groupDbFilename = 'database/groups.db',
+    string $migrationDbFilename = 'database/db_migrations.db'
+): bool
+{
+    $migrationKey = 'b1_emergency_group_id_minus112';
+
+    if (emergencyGroupMigrationApplied($migrationDbFilename, $migrationKey))
+    {
+        return true;
+    }
+
+    $groupDb             = null;
+    $groupTransaction    = false;
+    $migrationDb         = null;
+    $migrationTransaction = false;
+
+    try
+    {
+        $groupDb = new SQLite3($groupDbFilename, SQLITE3_OPEN_READWRITE);
+        $groupDb->busyTimeout(defined('SQLITE3_BUSY_TIMEOUT') ? SQLITE3_BUSY_TIMEOUT : 5000);
+
+        if (!$groupDb->exec('BEGIN IMMEDIATE TRANSACTION'))
+        {
+            throw new RuntimeException('Die Gruppen-Datenbank ist für die EmergencyGroup-Migration gesperrt.');
+        }
+        $groupTransaction = true;
+
+        // Ein anderer Request kann die Migration abgeschlossen haben, während dieser Request auf die DB-Sperre wartete.
+        if (emergencyGroupMigrationApplied($migrationDbFilename, $migrationKey))
+        {
+            $groupDb->exec('ROLLBACK');
+            $groupTransaction = false;
+            return true;
+        }
+
+        $result = $groupDb->query('SELECT groupId, groupNumber, groupEnabled, groupSound FROM groups WHERE groupId IN (6, -112)');
+        if (!$result instanceof SQLite3Result)
+        {
+            throw new RuntimeException('Die EmergencyGroup-Zeilen konnten nicht geprüft werden.');
+        }
+
+        $legacyEmergency  = null;
+        $currentEmergency = null;
+        while ($row = $result->fetchArray(SQLITE3_ASSOC))
+        {
+            if ((int) $row['groupId'] === 6)
+            {
+                $legacyEmergency = $row;
+            }
+            elseif ((int) $row['groupId'] === -112)
+            {
+                $currentEmergency = $row;
+            }
+        }
+        $result->finalize();
+
+        if ($legacyEmergency !== null && $currentEmergency !== null)
+        {
+            throw new DomainException('Konflikt: `groupId` 6 und -112 sind beide belegt. Beide Zeilen blieben unverändert; die Migration wurde nicht markiert.');
+        }
+
+        if ($legacyEmergency !== null)
+        {
+            $moveStatement = $groupDb->prepare('UPDATE groups SET groupId = :emergencyId WHERE groupId = :legacyId');
+            if (!$moveStatement instanceof SQLite3Stmt
+                || !$moveStatement->bindValue(':emergencyId', -112, SQLITE3_INTEGER)
+                || !$moveStatement->bindValue(':legacyId', 6, SQLITE3_INTEGER))
+            {
+                throw new RuntimeException('Die EmergencyGroup-ID konnte nicht vorbereitet werden.');
+            }
+
+            $moveResult = $moveStatement->execute();
+            if (!$moveResult instanceof SQLite3Result || $groupDb->changes() !== 1)
+            {
+                if ($moveResult instanceof SQLite3Result)
+                {
+                    $moveResult->finalize();
+                }
+                throw new RuntimeException('Die bisherige EmergencyGroup-ID konnte nicht übertragen werden.');
+            }
+            $moveResult->finalize();
+            $moveStatement->close();
+
+            $verifiedRow = $groupDb->querySingle('SELECT groupNumber, groupEnabled, groupSound FROM groups WHERE groupId = -112', true);
+            foreach (array('groupNumber', 'groupEnabled', 'groupSound') as $column)
+            {
+                if (!is_array($verifiedRow) || (int) $verifiedRow[$column] !== (int) $legacyEmergency[$column])
+                {
+                    throw new RuntimeException('Die EmergencyGroup-Werte wurden bei der Migration nicht unverändert bestätigt.');
+                }
+            }
+        }
+
+        if (!$groupDb->exec('COMMIT'))
+        {
+            throw new RuntimeException('Die EmergencyGroup-Transaktion konnte nicht bestätigt werden.');
+        }
+        $groupTransaction = false;
+        $groupDb->close();
+        $groupDb = null;
+
+        // Der Marker folgt erst nach dem Gruppen-Commit. INSERT OR IGNORE macht parallele Wiederholungen idempotent.
+        $migrationDb = new SQLite3($migrationDbFilename, SQLITE3_OPEN_READWRITE);
+        $migrationDb->busyTimeout(defined('SQLITE3_BUSY_TIMEOUT') ? SQLITE3_BUSY_TIMEOUT : 5000);
+        if (!$migrationDb->exec('BEGIN IMMEDIATE TRANSACTION'))
+        {
+            throw new RuntimeException('Die Migrationsdatenbank konnte nicht für den EmergencyGroup-Marker gesperrt werden.');
+        }
+        $migrationTransaction = true;
+
+        $markerStatement = $migrationDb->prepare('INSERT OR IGNORE INTO db_migrations (migration_key, migration_counter) VALUES (:key, 1)');
+        if (!$markerStatement instanceof SQLite3Stmt
+            || !$markerStatement->bindValue(':key', $migrationKey, SQLITE3_TEXT))
+        {
+            throw new RuntimeException('Der EmergencyGroup-Migrationsmarker konnte nicht vorbereitet werden.');
+        }
+        $markerResult = $markerStatement->execute();
+        if (!$markerResult instanceof SQLite3Result)
+        {
+            throw new RuntimeException('Der EmergencyGroup-Migrationsmarker konnte nicht geschrieben werden.');
+        }
+        $markerResult->finalize();
+        $markerStatement->close();
+
+        $counterStatement = $migrationDb->prepare('UPDATE db_migrations SET migration_counter = 1 WHERE migration_key = :key AND (migration_counter IS NULL OR migration_counter < 1)');
+        if (!$counterStatement instanceof SQLite3Stmt
+            || !$counterStatement->bindValue(':key', $migrationKey, SQLITE3_TEXT))
+        {
+            throw new RuntimeException('Der EmergencyGroup-Migrationsmarker konnte nicht bestätigt werden.');
+        }
+        $counterResult = $counterStatement->execute();
+        if (!$counterResult instanceof SQLite3Result)
+        {
+            throw new RuntimeException('Der EmergencyGroup-Migrationsmarker konnte nicht bestätigt werden.');
+        }
+        $counterResult->finalize();
+        $counterStatement->close();
+
+        if (!$migrationDb->exec('COMMIT'))
+        {
+            throw new RuntimeException('Der EmergencyGroup-Migrationsmarker konnte nicht bestätigt werden.');
+        }
+        $migrationTransaction = false;
+        $migrationDb->close();
+        $migrationDb = null;
+
+        return true;
+    }
+    catch (Throwable $exception)
+    {
+        if ($groupDb instanceof SQLite3 && $groupTransaction)
+        {
+            $groupDb->exec('ROLLBACK');
+        }
+        if ($migrationDb instanceof SQLite3 && $migrationTransaction)
+        {
+            $migrationDb->exec('ROLLBACK');
+        }
+
+        error_log('EmergencyGroup migration: ' . $exception->getMessage());
+        throw $exception;
+    }
+    finally
+    {
+        if ($groupDb instanceof SQLite3)
+        {
+            $groupDb->close();
+        }
+        if ($migrationDb instanceof SQLite3)
+        {
+            $migrationDb->close();
+        }
+    }
 }
 function showMenuIcons(): void
 {
@@ -1791,6 +2000,7 @@ function setNewMsgAudioItems(): bool
 {
     $resGetGroupParameter = getGroupParameter();
     $groupSoundFile       = getParamData('groupSoundFile');
+    $audioIds             = array();
 
     if ($groupSoundFile == '')
     {
@@ -1802,12 +2012,22 @@ function setNewMsgAudioItems(): bool
         if ($groupParameterValue['groupEnabled'] == 1 && $groupParameterValue['groupSound'] == 1)
         {
             $groupId = $groupParameterValue['groupNumber'];
-            echo '<audio id="beep_' . $groupId . '" src="sound/' . $groupSoundFile . '" preload="auto"></audio>';
+            $audioId = 'beep_' . $groupId;
+            if (!isset($audioIds[$audioId]))
+            {
+                echo '<audio id="' . $audioId . '" src="sound/' . $groupSoundFile . '" preload="auto"></audio>';
+                $audioIds[$audioId] = true;
+            }
         }
 
-        if ((int) $groupParameter < 0 && $groupParameterValue['groupSound'] == 1)
+        if (in_array((int) $groupParameter, array(-1, -2, -3, -4), true) && $groupParameterValue['groupSound'] == 1)
         {
-            echo '<audio id="beep_' . $groupParameter . '" src="sound/' . $groupSoundFile . '" preload="auto"></audio>';
+            $audioId = 'beep_' . $groupParameter;
+            if (!isset($audioIds[$audioId]))
+            {
+                echo '<audio id="' . $audioId . '" src="sound/' . $groupSoundFile . '" preload="auto"></audio>';
+                $audioIds[$audioId] = true;
+            }
         }
     }
 

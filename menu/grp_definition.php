@@ -1,6 +1,33 @@
 <?php
 require_once '../dbinc/param.php';
 require_once '../include/func_php_core.php';
+require_once '../include/func_php_index.php';
+
+$previousWorkingDirectory = getcwd();
+try
+{
+    chdir(dirname(__DIR__));
+    if (!file_exists('database/db_migrations.db'))
+    {
+        initSQLiteDatabase('db_migrations');
+    }
+    if (!file_exists('database/groups.db'))
+    {
+        initSQLiteDatabase('groups');
+    }
+    checkDbUpgrade('groups');
+}
+catch (Throwable $exception)
+{
+    error_log('EmergencyGroup-Migration: ' . $exception->getMessage());
+    http_response_code(500);
+    echo '<p class="failureHint">Die Gruppeneinstellungen konnten wegen eines Datenbank-Migrationskonflikts nicht geladen werden. Bitte Administrator informieren.</p>';
+    return;
+}
+finally
+{
+    if ($previousWorkingDirectory !== false) { chdir($previousWorkingDirectory); }
+}
 
 $userLang = getParamData('language');
 $userLang = $userLang == '' ? 'de' : $userLang;
@@ -43,6 +70,13 @@ ini_set('display_errors',1);
 $sendData       = $_REQUEST['sendData'] ?? 0;
 $sendDataUpload = $_REQUEST['sendDataUpload'] ?? 0;
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && groupSettingsRequestTooLarge()
+    && !array_key_exists('sendData', $_POST))
+{
+    echo '<span class="failureHint">' . date('H:i:s') . '-Die Anfrage überschreitet das PHP-POST-Limit. Es wurden keine Einstellungen geändert.</span>';
+}
+
 #Check what oS is running
 $osIssWindows = chkOsIsWindows();
 $osName       = $osIssWindows === true ? 'Windows' : 'Linux';
@@ -61,11 +95,13 @@ if ($sendData === '1')
 
     if ($resSaveGroupsSetting)
     {
+        $saveSucceeded = true;
         echo '<span class="successHint">' . date('H:i:s') . '-Settings erfolgreich abgespeichert!</span>';
     }
     else
     {
-        echo '<span class="failureHint">' . date('H:i:s') . '-Es gab einen Fehler beim Abspeichern der Settings!</span>';
+        $errorMessage = $GLOBALS['groupSettingsError'] ?? 'Es gab einen Fehler beim Abspeichern der Settings!';
+        echo '<span class="failureHint">' . date('H:i:s') . '-' . htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') . '</span>';
     }
 }
 
@@ -119,54 +155,41 @@ if ($sendDataUpload === '6')
 }
 
 $resGetGroupParameter = getGroupParameter();
+$resGetGroupParameter = is_array($resGetGroupParameter) ? $resGetGroupParameter : array();
+$mainGroups = array();
 
-$groupNumber1Enabled = $resGetGroupParameter[1]['groupEnabled'] ?? 0;
-$groupNumber2Enabled = $resGetGroupParameter[2]['groupEnabled'] ?? 0;
-$groupNumber3Enabled = $resGetGroupParameter[3]['groupEnabled'] ?? 0;
-$groupNumber4Enabled = $resGetGroupParameter[4]['groupEnabled'] ?? 0;
-$groupNumber5Enabled = $resGetGroupParameter[5]['groupEnabled'] ?? 0;
-$groupNumber6Enabled = $resGetGroupParameter[6]['groupEnabled'] ?? 0; // Notfall gruppe
+foreach ($resGetGroupParameter as $groupId => $groupData)
+{
+    if ($groupId > 0)
+    {
+        $mainGroups[$groupId] = $groupData;
+    }
+}
+
+$originalMainGroupIds = array_map('strval', array_keys($mainGroups));
+
+$groupEnabledEmergency = $resGetGroupParameter[-112]['groupEnabled'] ?? 0; // Notfall gruppe
 
 $groupPosEnabled = $resGetGroupParameter[-3]['groupEnabled'] ?? 0; // Pos gruppe
 $groupCetEnabled = $resGetGroupParameter[-4]['groupEnabled'] ?? 0; // Cet gruppe
 
-$groupNumber1EnabledChecked = $groupNumber1Enabled == 1 ? 'checked' : '';
-$groupNumber2EnabledChecked = $groupNumber2Enabled == 1 ? 'checked' : '';
-$groupNumber3EnabledChecked = $groupNumber3Enabled == 1 ? 'checked' : '';
-$groupNumber4EnabledChecked = $groupNumber4Enabled == 1 ? 'checked' : '';
-$groupNumber5EnabledChecked = $groupNumber5Enabled == 1 ? 'checked' : '';
-$groupNumber6EnabledChecked = $groupNumber6Enabled == 1 ? 'checked' : ''; // Notfall gruppe
+$groupEnabledEmergencyChecked = $groupEnabledEmergency == 1 ? 'checked' : ''; // Notfall gruppe
 $groupPosEnabledChecked = $groupPosEnabled == 1 ? 'checked' : '';
 $groupCetEnabledChecked = $groupCetEnabled == 1 ? 'checked' : '';
 
-$groupSound1Enabled        = $resGetGroupParameter[1]['groupSound'] ?? 0;
-$groupSound2Enabled        = $resGetGroupParameter[2]['groupSound'] ?? 0;
-$groupSound3Enabled        = $resGetGroupParameter[3]['groupSound'] ?? 0;
-$groupSound4Enabled        = $resGetGroupParameter[4]['groupSound'] ?? 0;
-$groupSound5Enabled        = $resGetGroupParameter[5]['groupSound'] ?? 0;
-$groupSound6Enabled        = $resGetGroupParameter[6]['groupSound'] ?? 0; // Notfall-Gruppe
+$groupSoundEmergency        = $resGetGroupParameter[-112]['groupSound'] ?? 0; // Notfall-Gruppe
 $groupSoundNoFilterEnabled = $resGetGroupParameter[-1]['groupSound'] ?? 0; // Kein Filter
 $groupSoundOwnCallEnabled  = $resGetGroupParameter[-2]['groupSound'] ?? 0; // Own Call
 $groupSoundPosEnabled      = $resGetGroupParameter[-3]['groupSound'] ?? 0; // Kein Filter
 $groupSoundCetEnabled      = $resGetGroupParameter[-4]['groupSound'] ?? 0; // Own Call
 
-$groupSound1EnabledChecked        = $groupSound1Enabled == 1 ? 'checked' : '';
-$groupSound2EnabledChecked        = $groupSound2Enabled == 1 ? 'checked' : '';
-$groupSound3EnabledChecked        = $groupSound3Enabled == 1 ? 'checked' : '';
-$groupSound4EnabledChecked        = $groupSound4Enabled == 1 ? 'checked' : '';
-$groupSound5EnabledChecked        = $groupSound5Enabled == 1 ? 'checked' : '';
-$groupSound6EnabledChecked        = $groupSound6Enabled == 1 ? 'checked' : ''; // Notfall-Gruppe
+$groupSoundEmergencyChecked        = $groupSoundEmergency == 1 ? 'checked' : ''; // Notfall-Gruppe
 $groupSoundOwnCallEnabledChecked  = $groupSoundOwnCallEnabled == 1 ? 'checked' : ''; // Own Call
 $groupSoundNoFilterEnabledChecked = $groupSoundNoFilterEnabled == 1 ? 'checked' : ''; // Kein Filter
 $groupSoundPosEnabledChecked  = $groupSoundPosEnabled == 1 ? 'checked' : ''; // POS Call
 $groupSoundCetEnabledChecked = $groupSoundCetEnabled == 1 ? 'checked' : ''; // CET Filter
 
-$groupNumber1 = $resGetGroupParameter[1]['groupNumber'] ?? 0;
-$groupNumber2 = $resGetGroupParameter[2]['groupNumber'] ?? 0;
-$groupNumber3 = $resGetGroupParameter[3]['groupNumber'] ?? 0;
-$groupNumber4 = $resGetGroupParameter[4]['groupNumber'] ?? 0;
-$groupNumber5 = $resGetGroupParameter[5]['groupNumber'] ?? 0;
-$groupNumber6 = $resGetGroupParameter[6]['groupNumber'] ?? 0; // Notfall gruppe
+$groupNumberEmergency = $resGetGroupParameter[-112]['groupNumber'] ?? 0; // Notfall gruppe
 
 $groupSoundFile = getParamData('groupSoundFile');
 $groupSoundFile = $groupSoundFile == '' ? 'new_message.wav' : $groupSoundFile;
@@ -180,7 +203,9 @@ echo '<br><span class="hintText failureHint"><span data-i18n="submenu.grp_defini
 
 echo '<form id="frmGrpDefinition" method="post" action="' . $_SERVER['REQUEST_URI'] . '">';
 echo '<input type="hidden" name="sendData" id="sendData" value="0" />';
-echo '<table>';
+echo '<input type="hidden" name="groupRequestStart" value="mesh-groups-v1" />';
+echo '<input type="hidden" name="groupsPayload" id="groupsPayload" value="" />';
+echo '<table id="groupSettingsTable">';
 
 echo '<tr>';
 echo '<td>&nbsp</td>';
@@ -189,40 +214,28 @@ echo '<td>&#x2714;&#65039;/&#x274C;</td>';
 echo '<td>&#x1F50A;/&#x1F507;</td>';
 echo '</tr>';
 
-echo '<tr>';
-echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> 1:</td>';
-echo '<td><input type="text" class="groupIdField" name="groupNumber1" id="groupNumber1" value="' . $groupNumber1 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber1Enabled" ' . $groupNumber1EnabledChecked . ' id="groupNumber1Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound1Enabled" ' . $groupSound1EnabledChecked . ' id="groupSound1Enabled" value="1" /></td>';
-echo '</tr>';
+echo '<tbody id="mainGroupRows" data-original-ids="' . htmlspecialchars(json_encode($originalMainGroupIds), ENT_QUOTES, 'UTF-8') . '">';
+$visibleGroupNumber = 1;
+foreach ($mainGroups as $groupId => $groupData)
+{
+    $safeGroupId = htmlspecialchars((string) $groupId, ENT_QUOTES, 'UTF-8');
+    $groupNumber = htmlspecialchars((string) ($groupData['groupNumber'] ?? 0), ENT_QUOTES, 'UTF-8');
+    $enabled     = ($groupData['groupEnabled'] ?? 0) == 1 ? 'checked' : '';
+    $sound       = ($groupData['groupSound'] ?? 0) == 1 ? 'checked' : '';
 
-echo '<tr>';
-echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> 2:</td>';
-echo '<td class=""><input type="text" class="groupIdField" name="groupNumber2" id="groupNumber2" value="' . $groupNumber2 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber2Enabled" ' . $groupNumber2EnabledChecked . ' id="groupNumber2Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound2Enabled" ' . $groupSound2EnabledChecked . ' id="groupSound2Enabled" value="1" /></td>';
-echo '</tr>';
+    echo '<tr class="mainGroupRow" data-group-id="' . $safeGroupId . '">';
+    echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> <span class="visibleGroupNumber">' . $visibleGroupNumber . '</span>:';
+    echo ' <button type="button" class="removeMainGroup" aria-label="Gruppe entfernen" title="Gruppe entfernen">&times;</button></td>';
+    echo '<td><input type="text" class="groupIdField mainGroupNumber" value="' . $groupNumber . '" placeholder="1-99999" /></td>';
+    echo '<td class="tdCenter"><input type="checkbox" class="mainGroupEnabled" value="1" ' . $enabled . ' /></td>';
+    echo '<td class="tdCenter"><input type="checkbox" class="mainGroupSound" value="1" ' . $sound . ' /></td>';
+    echo '</tr>';
+    $visibleGroupNumber++;
+}
+echo '</tbody>';
 
-echo '<tr>';
-echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> 3:</td>';
-echo '<td class=""><input type="text" class="groupIdField" name="groupNumber3" id="groupNumber3" value="' . $groupNumber3 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber3Enabled" ' . $groupNumber3EnabledChecked . ' id="groupNumber3Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound3Enabled" ' . $groupSound3EnabledChecked . ' id="groupSound3Enabled" value="1" /></td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> 4:</td>';
-echo '<td class=""><input type="text" class="groupIdField" name="groupNumber4" id="groupNumber4" value="' . $groupNumber4 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber4Enabled" ' . $groupNumber4EnabledChecked . ' id="groupNumber4Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound4Enabled" ' . $groupSound4EnabledChecked . ' id="groupSound4Enabled" value="1" /></td>';
-echo '</tr>';
-
-echo '<tr>';
-echo '<td><span data-i18n="submenu.grp_definition.lbl.group">Gruppe</span> 5:</td>';
-echo '<td class=""><input type="text" class="groupIdField" name="groupNumber5" id="groupNumber5" value="' . $groupNumber5 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber5Enabled" ' . $groupNumber5EnabledChecked . ' id="groupNumber5Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound5Enabled" ' . $groupSound5EnabledChecked . ' id="groupSound5Enabled" value="1" /></td>';
-echo '</tr>';
+echo '<tbody><tr><td colspan="4"><button type="button" class="btnSaveGrpDefinition" id="btnAddMainGroup">+ Gruppe hinzufügen</button></td></tr></tbody>';
+echo '<tbody>';
 
 echo '<tr>';
 echo '<td><span data-i18n="submenu.grp_definition.lbl.grp-own-call">Own-Call</span>:</td>';
@@ -262,9 +275,9 @@ echo '</tr>';
 
 echo '<tr>';
 echo '<td><span data-i18n="submenu.grp_definition.lbl.emergency-group">Notfall-Gruppe</span>:</td>';
-echo '<td class="tdCenter"><input type="text" class="groupIdField" name="groupNumber6" id="groupNumber6" value="' . $groupNumber6 . '" placeholder="1-99999"  /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupNumber6Enabled" ' . $groupNumber6EnabledChecked . ' id="groupNumber6Enabled" value="1" /></td>';
-echo '<td class="tdCenter"><input type="checkbox" name="groupSound6Enabled" ' . $groupSound6EnabledChecked . ' id="groupSound6Enabled" value="1" /></td>';
+echo '<td class="tdCenter"><input type="text" class="groupIdField" name="groupNumberEmergency" id="groupNumberEmergency" value="' . $groupNumberEmergency . '" placeholder="1-99999"  /></td>';
+echo '<td class="tdCenter"><input type="checkbox" name="groupEnabledEmergency" ' . $groupEnabledEmergencyChecked . ' id="groupEnabledEmergency" value="1" /></td>';
+echo '<td class="tdCenter"><input type="checkbox" name="groupSoundEmergency" ' . $groupSoundEmergencyChecked . ' id="groupSoundEmergency" value="1" /></td>';
 echo '</tr>';
 
 echo '<tr>';
@@ -297,7 +310,7 @@ echo '</tr>';
 
 echo '<tr>';
 echo '<td colspan="4">';
-if ($sendData === '1')
+if (!empty($saveSucceeded))
 {
     echo '<button type="button" class="failureHint" id="btnGrpDefinitionReload">
             <span data-i18n="submenu.grp_definition.btn.reload">MeshDash-Seite neu laden</span>
@@ -314,7 +327,9 @@ else
 echo '</td>';
 echo '</tr>';
 
+echo '</tbody>';
 echo '</table>';
+echo '<input type="hidden" name="groupRequestEnd" value="mesh-groups-v1" />';
 echo '</form>';
 
 echo '<br>';
