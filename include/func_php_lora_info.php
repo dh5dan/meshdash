@@ -65,7 +65,7 @@ function getLoraInfo($loraIp): array
         'GW address',
         'DNS address',
         'SUB-MASK',
-        'INA226',
+        'ina226',
         'vBUS',
         'vSHUNT',
         'vCURRENT',
@@ -152,12 +152,12 @@ function getLoraInfo($loraIp): array
                 #Wenn ja, speicher INA226 Werte in Array 2. Dimension
                 if ($ina226Count >= 0)
                 {
-                    $info['INA226'][$key] = $value;
+                    $info['ina226'][$key] = $value;
                     ++$ina226Count;
                 }
 
                 #Prüfe oB ina226 Header vorhanden ist und erhöhe CounterFlag
-                if ($key == 'INA226')
+                if ($key == 'ina226')
                 {
                     ++$ina226Count;
                 }
@@ -314,8 +314,27 @@ function getLoraInfo2($loraIp): array
                         #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
                         if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
                         {
-                            $settingKey                    = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
+                            $settingKey                   = strtolower(str_replace([' ', '-'], '_', trim($matches[1])));
                             $info['sensors'][$settingKey] = strtolower($matches[2]);
+                        }
+                    }
+                    break;
+
+                case 'ina226':
+                    $lines = explode('<br>', $tds->item(1)->ownerDocument->saveHTML($tds->item(1)));
+                    foreach ($lines as $line)
+                    {
+                        #if (preg_match('/(.+?):\s*(on|off)/i', strip_tags($line), $matches))
+                        if (preg_match('/(.+?):\s*(.+)/', strip_tags($line), $matches))
+                        {
+                            $settingKey = strtolower(str_replace([' ', '-'], '_', trim(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+                            $settingKey = preg_replace('/[^a-z0-9_]/', '', $settingKey);
+                            $info['ina226'][$settingKey] = strtr(strtolower($matches[2]), [
+                                'mv' => 'mV',
+                                'ma' => 'mA',
+                                'mw' => 'mW',
+                                'v'  => 'V'
+                            ]);
                         }
                     }
                     break;
@@ -651,6 +670,23 @@ function showLoraInfo2($localInfoArray)
     if (isset($localInfoArray['sensors']) && is_array($localInfoArray['sensors']))
     {
         foreach ($localInfoArray['sensors'] as $key => $value)
+        {
+            echo '<tr>';
+            echo '<td>&nbsp;</td>';
+            echo '<td>' . ucfirst($key) . '</td>';
+            echo '<td>' . $value . '</td>';
+            echo '</tr>';
+        }
+    }
+
+    if (isset($localInfoArray['ina226']) && is_array($localInfoArray['ina226']))
+    {
+        echo '<tr>';
+        echo '<td>INA226:</td>';
+        echo '<td colspan="2">&nbsp;</td>';
+        echo '</tr>';
+
+        foreach ($localInfoArray['ina226'] as $key => $value)
         {
             echo '<tr>';
             echo '<td>&nbsp;</td>';

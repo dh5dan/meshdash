@@ -37,9 +37,9 @@ function getSensorData($loraIp, int $mode = 0): bool|array
     }
 
     $arrayGetLoraInfo = getLoraInfo($loraIp);
-    if (isset($arrayGetLoraInfo['INA226']))
+    if (isset($arrayGetLoraInfo['ina226']))
     {
-        $wxArray = array_merge($wxArray, $arrayGetLoraInfo['INA226']);
+        $wxArray = array_merge($wxArray, $arrayGetLoraInfo['ina226']);
     }
 
     if ($debugFlag === true)
@@ -149,6 +149,13 @@ function getSensorData2($loraIp, int $mode = 0): bool|array
         }
     }
 
+    $arrayGetLoraInfo = getLoraInfo2($loraIp);
+
+    if (isset($arrayGetLoraInfo['ina226']))
+    {
+        $wxArray = array_merge($wxArray, $arrayGetLoraInfo['ina226']);
+    }
+
     if (count($wxArray) > 0)
     {
         setSensorData2($wxArray);
@@ -170,7 +177,7 @@ function getSensorData2($loraIp, int $mode = 0): bool|array
 }
 function showSensorData(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensordata.db';
     $dbFilenameRoot = 'database/sensordata.db';
@@ -403,13 +410,13 @@ function checkSensor($resGetSensorData): bool
     checkSensorAlertCount();
 
     #Prüfe ob INA226 vorhanden ist
-    $hasIna226 = isset($resGetSensorData['vBUS']);
+    $hasIna226 = isset($resGetSensorData['vbus']);
 
     #Prüfe, ob irgendein Sensor aus den Gruppen aktiv ist
     $anyTemSensorAktive    = false;
     $anyIna226SensorActive = false;
 
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensordata.db';
     $dbFilenameRoot = 'database/sensordata.db';
@@ -1227,7 +1234,7 @@ function setSensorAlertCounter($sensor, $sensorType): bool
 {
     if ($sensor == 'temp')
     {
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basename       = pathinfo(getcwd())['basename'];
         $dbFilenameSub  = '../database/sensor_th_temp.db';
         $dbFilenameRoot = 'database/sensor_th_temp.db';
@@ -1269,7 +1276,7 @@ function setSensorAlertCounter($sensor, $sensorType): bool
 
     if ($sensor == 'ina226')
     {
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basenameIna226       = pathinfo(getcwd())['basename'];
         $dbFilenameSubIna226  = '../database/sensor_th_ina226.db';
         $dbFilenameRootIna226 = 'database/sensor_th_ina226.db';
@@ -1350,10 +1357,10 @@ function setSensorData2($sensorData): bool
     $altAsl         = SQLite3::escapeString($sensorData['altitude_asl'] ?? '');
     $gas            = SQLite3::escapeString($sensorData['gas'] ?? '');
     $eCo2           = SQLite3::escapeString($sensorData['eco2'] ?? '');
-    $ina226vBus     = SQLite3::escapeString($sensorData['vBUS'] ?? '');
-    $ina226vShunt   = SQLite3::escapeString($sensorData['vSHUNT'] ?? '');
-    $ina226vCurrent = SQLite3::escapeString($sensorData['vCURRENT'] ?? '');
-    $ina226vPower   = SQLite3::escapeString($sensorData['vPOWER'] ?? '');
+    $ina226vBus     = SQLite3::escapeString($sensorData['vbus'] ?? '');
+    $ina226vShunt   = SQLite3::escapeString($sensorData['vshunt'] ?? '');
+    $ina226vCurrent = SQLite3::escapeString($sensorData['vcurrent'] ?? '');
+    $ina226vPower   = SQLite3::escapeString($sensorData['vpower'] ?? '');
 
     $sql = "REPLACE INTO sensordata (timestamps,
                                      bme280,
