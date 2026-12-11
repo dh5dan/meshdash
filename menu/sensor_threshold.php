@@ -90,7 +90,7 @@ $sensorThIna226vPowerMaxValue = '';
 $sensorThIna226vPowerAlertMsg = '';
 $sensorThIna226vPowerDmGrpId  = 999;
 
-if (isset($arrayGetLoraInfo['INA226']))
+if (isset($arrayGetLoraInfo['ina226']))
 {
     $hasIna226Sensor = true;
 }
