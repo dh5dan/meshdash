@@ -801,6 +801,7 @@ function logRotate(): bool|array
         "tx_json_data_",
         "tx_queue_json_data_",
         "udp_msg_data_",
+        "udp_ackn_data_",
         "udp_tele_msg_data_",
         "send_queue_mheard_",
         "send_mheard_",
@@ -1735,7 +1736,7 @@ function showBackups(): void
     // Neueste Backups zuerst
     rsort($files);
 
-    // Ermittele den Download-Pfad:
+    // Ermittel den Download-Pfad:
     // Skript wird z.B. in /meshdash/menu ausgeführt, Backups liegen in /meshdash/backup.
     // Wir nehmen dirname von SCRIPT_NAME, um den Root-Ordner zu erhalten
     $scriptDir    = dirname($_SERVER['SCRIPT_NAME']); // z.B. "/meshdash/menu"

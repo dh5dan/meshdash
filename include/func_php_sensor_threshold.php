@@ -228,7 +228,7 @@ function setCronSensorInterval(int $startFlag, int $restartFlag = 0): bool
 
 function setThIna226Data($arrayParam): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensor_th_ina226.db';
     $dbFilenameRoot = 'database/sensor_th_ina226.db';
@@ -358,7 +358,7 @@ function setThIna226Data($arrayParam): bool
 
 function setThTempData($arrayParam): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensor_th_temp.db';
     $dbFilenameRoot = 'database/sensor_th_temp.db';

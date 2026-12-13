@@ -193,6 +193,12 @@ if ($debugFlag === true)
     file_put_contents($debugLogFile, $debugText, FILE_APPEND);
 }
 
+$doNotSaveArray = [
+    'tele',
+    'msgid',
+    'ack'
+];
+
 //Infinite Iteration to Receive UDP Data from Bind Port
 while (true)
 {
@@ -204,6 +210,7 @@ while (true)
 
     $logFileName     = 'log/udp_msg_data_' . date('Ymd') . '.log';
     $logTeleFileName = 'log/udp_tele_msg_data_' . date('Ymd') . '.log';
+    $logAcknFileName = 'log/udp_ackn_msg_data_' . date('Ymd') . '.log';
     $errorFile       = 'log/udp_receiver_error_' . date('Ymd') . '.log';
     $callMsgLogFile  = 'log/call_message_' . date('Ymd') . '.log';
     $fileUdpForward  = 'log/udp_forward_msg_data_' . date('Ymd') . '.log';
@@ -387,7 +394,7 @@ while (true)
     }
 
     #Wenn was anderes als Telemetrie erkannt dann speichern
-    if ($type !== 'tele')
+    if (!in_array($type, $doNotSaveArray))
     {
         #Open Database
         $db = new SQLite3('database/meshdash.db');
@@ -536,6 +543,94 @@ while (true)
         {
             $udpBufferLogText = date('Y-m-d H:i:s') . " - " . $bufJsonTs . ",\n";
             file_put_contents($logTeleFileName, $udpBufferLogText, FILE_APPEND);
+        }
+    }
+
+    #Wenn MSGID erkannt dann separat speichern
+    if ($type === 'msgid')
+    {
+        #Open Database
+        $db = new SQLite3('database/ackn_data.db');
+        $db->busyTimeout(SQLITE3_BUSY_TIMEOUT); // warte wenn busy in Millisekunden
+        $db->exec('PRAGMA synchronous = NORMAL;');
+
+        $msgId = trim($dbArraySqliteJson['msg_id'] ?? '');
+        $dst   = (int) ($dbArraySqliteJson['dst'] ?? 0);
+
+        #Store in SQLite DB
+        $sql = "REPLACE INTO ackn_data ( 
+                                   type, 
+                                   msgId, 
+                                   dst  
+                                  ) 
+                           VALUES ('$type', 
+                                   '$msgId',
+                                   '$dst'        
+                                  )
+           ";
+
+        $logArray   = array();
+        $logArray[] = "udpReceiver: Database: database/ackn_data.db";
+        $logArray[] = "Type: msgid";
+
+        $res = safeDbRun($db, $sql, 'exec', $logArray);
+
+        #Close Database connection
+        $db->close();
+        unset($db);
+
+        #Prüfe ob Logging aktiv ist und Logge empfangenes UDP-Packet + TimeStamp
+        if (getParamData('doLogEnable') == 1)
+        {
+            $udpBufferLogText = date('Y-m-d H:i:s') . " - " . $bufJsonTs . ",\n";
+            file_put_contents($logAcknFileName, $udpBufferLogText, FILE_APPEND);
+        }
+    }
+
+    #Wenn ACK erkannt dann separat speichern
+    if ($type === 'ack')
+    {
+        #Open Database
+        $db = new SQLite3('database/ackn_data.db');
+        $db->busyTimeout(SQLITE3_BUSY_TIMEOUT); // warte wenn busy in Millisekunden
+        $db->exec('PRAGMA synchronous = NORMAL;');
+
+        $msgId  = trim($dbArraySqliteJson['msg_id'] ?? '');
+        $status = (int) ($dbArraySqliteJson['status'] ?? 0);
+        $from   = trim($dbArraySqliteJson['from'] ?? 0);
+        $via    = trim($dbArraySqliteJson['via'] ?? '');
+
+        #Store in SQLite DB
+        $sql = "REPLACE INTO ackn_data ( 
+                                   type, 
+                                   msgId, 
+                                   statusId,
+                                   fromCall,
+                                   via  
+                                  ) 
+                           VALUES ('$type', 
+                                   '$msgId',
+                                   '$status',
+                                   '$from',
+                                   '$via'
+                                  )
+               ";
+
+        $logArray   = array();
+        $logArray[] = "udpReceiver: Database: database/ackn_data.db";
+        $logArray[] = "Type: ack, StatusId: $status";
+
+        $res = safeDbRun($db, $sql, 'exec', $logArray);
+
+        #Close Database connection
+        $db->close();
+        unset($db);
+
+        #Prüfe ob Logging aktiv ist und Logge empfangenes UDP-Packet + TimeStamp
+        if (getParamData('doLogEnable') == 1)
+        {
+            $udpBufferLogText = date('Y-m-d H:i:s') . " - " . $bufJsonTs . ",\n";
+            file_put_contents($logAcknFileName, $udpBufferLogText, FILE_APPEND);
         }
     }
 

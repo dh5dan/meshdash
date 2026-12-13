@@ -45,7 +45,7 @@ if (file_exists('database/parameter.db'))
         echo '<link rel="stylesheet" href="css/normal_mode.css?' . microtime() . '">';
     }
 
-    echo '<title>MeshDash-SQL ('.getParamData('callSign').')</title>';
+    echo '<title>'.getParamData('callSign').' MeshDash-SQL</title>';
 }
 else
 {

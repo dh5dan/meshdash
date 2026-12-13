@@ -424,7 +424,7 @@ function getLatestChangelog()
 
 function doDatabaseCopyForBackup(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename      = pathinfo(getcwd())['basename'];
     $dbDirSub      = '../database';
     $dbDirRoot     = 'database';

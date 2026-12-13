@@ -10,12 +10,12 @@ function execScriptCurl($keywordCmd): bool
     }
     else
     {
-        if (substr($keywordCmd,-2) == 'sh')
+        if (str_ends_with($keywordCmd, 'sh'))
         {
             exec('cd execute && nohup ./' . $keywordCmd . ' >/dev/null 2>&1 &');
         }
 
-        if (substr($keywordCmd,-3) == 'php')
+        if (str_ends_with($keywordCmd, 'php'))
         {
             exec('cd execute && nohup php ./' . $keywordCmd . ' >/dev/null 2>&1 &');
         }
@@ -26,7 +26,7 @@ function execScriptCurl($keywordCmd): bool
 
 function updateAckReqId($msgId, $ackReqId): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittle Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/meshdash.db';
     $dbFilenameRoot = 'database/meshdash.db';
@@ -62,7 +62,7 @@ function updateAckReqId($msgId, $ackReqId): bool
 
 function updateAckId($ackId): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittle Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/meshdash.db';
     $dbFilenameRoot = 'database/meshdash.db';
@@ -482,7 +482,7 @@ function updateCallNoticeDb(array $arrayCleanCallSign): void
 
 function remoteStartBeacon(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittle Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/beacon.db';
     $dbFilenameRoot = 'database/beacon.db';

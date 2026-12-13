@@ -2,7 +2,7 @@
 
 function saveHookSettings(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/key_hooks.db';
     $dbFilenameRoot = 'database/key_hooks.db';
@@ -77,7 +77,7 @@ function saveHookSettings(): bool
 
 function deleteHookItem($deleteHookItemId): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/key_hooks.db';
     $dbFilenameRoot = 'database/key_hooks.db';
@@ -115,7 +115,7 @@ function deleteHookItem($deleteHookItemId): bool
 
 function getKeyWordHooks(string $mode = 'all'): bool|array
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename          = pathinfo(getcwd())['basename'];
     $dbFilenameSub     = '../database/key_hooks.db';
     $dbFilenameRoot    = 'database/key_hooks.db';
