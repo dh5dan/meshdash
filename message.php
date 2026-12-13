@@ -467,14 +467,14 @@ if ($result !== false)
         $msgAckReq   = 0; // Acknowledge Request
         $msgAck      = 0; // Acknowledge
 
-        #Wenn Leer ist es i.d.R. ein eigene Aussendung
+        #Wenn Leer, ist es i.d.R. eine eigene Aussendung
         $callSign = getParamData('callSign');
         $src      = $src == '' ? $callSign : $src;
         $srcType  = $srcType == '' ? 'msg' : $srcType;
         $msgSplit = explode('{', $msg);
 
         #Berücksichtige nicht Zeitmeldungen von OE1XAR-45
-        if (count($msgSplit) > 1 && strpos($msg, '{CET}') === false)
+        if (count($msgSplit) > 1 && !str_contains($msg, '{CET}'))
         {
             $msg        = $msgSplit[0];
             $msgAckReq  = (int) $msgSplit[1];
@@ -483,11 +483,11 @@ if ($result !== false)
         #Ersetzte durch aussagekräftige Meldung von OE1XAR-45,
         #wenn Flag noTimeSync = 0 sonst continue;
         #Achtung, Ergebnis muss auf Type geprüft werden da sonst ein false als 0 interpretiert wird
-        if (strpos($msg, '{CET}') !== false && $noTimeSyncMsgValue == 0)
+        if (str_contains($msg, '{CET}') && $noTimeSyncMsgValue == 0)
         {
             $msg = str_replace('{CET}',' TimeSync: CET ', $msg);
         }
-        else if (strpos($msg, '{CET}') !== false && $noTimeSyncMsgValue == 1)
+        else if (str_contains($msg, '{CET}') && $noTimeSyncMsgValue == 1)
         {
             #Wird jetzt in SQL abgefangen
             updateMeshDashData($msgId,'msgIsTimeSync', 1, $doSearchQuery);
@@ -503,9 +503,12 @@ if ($result !== false)
 
         foreach ($arrayKeyWords as $resKey => $resValue)
         {
-            if ($resValue['keyHookTrigger'] != '' && $resValue['keyHookExecute'] != '' && $resValue['keyHookReturnMsg'] != '' && $keywordExecuted == 0)
+            if ($resValue['keyHookTrigger'] != ''
+                && $resValue['keyHookExecute'] != ''
+                && $resValue['keyHookReturnMsg'] != ''
+                && $keywordExecuted == 0)
             {
-                if (strpos($msg, $resValue['keyHookTrigger']) !== false && $dst == $resValue['keyHookDmGrpId'])
+                if (str_contains($msg, $resValue['keyHookTrigger']) && $dst == $resValue['keyHookDmGrpId'])
                 {
                     execScriptCurl($resValue['keyHookExecute']);
 
@@ -524,12 +527,17 @@ if ($result !== false)
             }
 
             #Wenn Script ausgeführt und Return-Msg noch nicht gesendet nach OffsetTime, dann jetzt senden
-            if ($keywordExecuted == 1 && $keywordMsgSendFlag == 0 && strpos($msg, $resValue['keyHookTrigger']) !== false)
+            if ($keywordExecuted == 1
+                && $keywordMsgSendFlag == 0
+                && str_contains($msg, $resValue['keyHookTrigger']))
             {
                 $resHasKeywordTimePassed = hasKeywordTimePassed($keywordExecTimestamp, Date('Y-m-d H:i:s'), 10);
 
                 #Sende nur, wenn kein Fehler aufgetreten ist
-                if ($resValue['keyHookReturnMsg'] != '' && $keywordErrorCode == 0 && $resHasKeywordTimePassed === true && $resValue['keyHookDmGrpId'] != '')
+                if ($resValue['keyHookReturnMsg'] != ''
+                    && $keywordErrorCode == 0
+                    && $resHasKeywordTimePassed === true
+                    && $resValue['keyHookDmGrpId'] != '')
                 {
                     $arraySend['txType'] = 'msg';
                     $arraySend['txDst']  = $resValue['keyHookDmGrpId'];
@@ -582,17 +590,33 @@ if ($result !== false)
             }
 
             echo '<div class="info-container">';
-                echo '<div class="info-row"><span class="info-label">Längengrad: </span><span class="info-value">'.$lat . ' ' . $latDir.'</span></div>';
-                echo '<div class="info-row"><span class="info-label">Breitengrad: </span><span class="info-value">'.$long . ' ' . $longDir.'</span></div>';
-                echo '<div class="info-row"><span class="info-label">Höhe: </span><span class="info-value">' . $altitude . ' m</span></div>';
-                echo '<div class="info-row"><span class="info-label">Batteriekapazität: </span><span class="info-value">' . $batteryCapacity . ' %</span></div>';
+                echo '<div class="info-row">'
+                    . '<span class="info-label">Längengrad: </span>'
+                    . '<span class="info-value">' . $lat . ' ' . $latDir.'</span></div>';
+
+                echo '<div class="info-row">'
+                    . '<span class="info-label">Breitengrad: </span>'
+                    . '<span class="info-value">' . $long . ' ' . $longDir . '</span></div>';
+
+                echo '<div class="info-row">'
+                    . '<span class="info-label">Höhe: </span>'
+                    . '<span class="info-value">' . $altitude . ' m</span></div>';
+
+                echo '<div class="info-row">'
+                    . '<span class="info-label">Batteriekapazität: </span>'
+                    . '<span class="info-value">' . $batteryCapacity . ' %</span></div>';
+
                 if ($firmware != '')
                 {
-                    echo '<div class="info-row"><span class="info-label">Firmware: </span><span class="info-value">' . $firmware .'</span></div>';
+                    echo '<div class="info-row">'
+                        . '<span class="info-label">Firmware: </span>'
+                        . '<span class="info-value">' . $firmware .'</span></div>';
                 }
                 if ($fwSubVersion != '')
                 {
-                    echo '<div class="info-row"><span class="info-label">FW-Subversion: </span><span class="info-value">' . $fwSubVersion .'</span></div>';
+                    echo '<div class="info-row">'
+                        . '<span class="info-label">FW-Subversion: </span>'
+                        . '<span class="info-value">' . $fwSubVersion .'</span></div>';
                 }
             echo '</div>';
 
@@ -612,7 +636,7 @@ if ($result !== false)
         {
             $dst = $dst == '' ? 'all' : $dst;
 
-            if ($msgAckReqDb == '')
+            if ($msgAckReqDb == '' || $msgAckReqDb == 0)
             {
                 updateAckReqId($msgId, $msgAckReq);
             }

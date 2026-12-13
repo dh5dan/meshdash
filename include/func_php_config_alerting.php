@@ -1,7 +1,7 @@
 <?php
 function saveNotifySettings(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/notification.db';
     $dbFilenameRoot = 'database/notification.db';
@@ -71,7 +71,7 @@ function saveNotifySettings(): bool
 
 function deleteNotifyItem($deleteNotifyItemId): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/notification.db';
     $dbFilenameRoot = 'database/notification.db';
@@ -241,7 +241,7 @@ function selectSoundFile($arrayFiles, $selectedFile): void
 }
 function getNotificationData(string $mode = 'all'): bool|array
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename          = pathinfo(getcwd())['basename'];
     $dbFilenameSub     = '../database/notification.db';
     $dbFilenameRoot    = 'database/notification.db';

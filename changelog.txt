@@ -1,3 +1,9 @@
+Version 1.11.12 SQL
+
+HOTFIX: Ab FW 4.41 – separate Verarbeitung von Ackn/Msgid zur Vermeidung von Datenüberschreibungen.
+FEATURE: Node-Call wird nun an erster Stelle im Tab angezeigt.
+########################################
+
 Version 1.11.10 SQL
 
 FEATURE:  Dynamische Erweiterung der Gruppen
@@ -11,7 +17,7 @@ BUGFIX:   Korrektur der INA226-Sensorerkennung
 Version 1.11.08 SQL
 
 BUGFIX:  Docker NGINX "Cannot modify header information - headers already"
-FEATURE: Anzeige des Node.Calls im Browsertab
+FEATURE: Anzeige des Node. Calls im Browsertab
 BUGFIX:  SQLite Migrations.db lock
 FEATURE: Deprecation Warnings für PHP 8.5 behoben
 

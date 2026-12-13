@@ -31,7 +31,7 @@ function showLogFiles(): void
         return filemtime($b) - filemtime($a);
     });
 
-    // Ermittele den Download-Pfad:
+    // Ermittel den Download-Pfad:
     // Skript wird z.B. in /meshdash/menu ausgeführt, Backups liegen in /meshdash/backup.
     // Wir nehmen dirname von SCRIPT_NAME, um den Root-Ordner zu erhalten
     $scriptDir    = dirname($_SERVER['SCRIPT_NAME']); // z.B. "/meshdash/menu"
@@ -488,7 +488,7 @@ function getLoadAverage(): bool|array|string
 }
 function getWriteMutex(): void
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/write_mutex.db';
     $dbFilenameRoot = 'database/write_mutex.db';

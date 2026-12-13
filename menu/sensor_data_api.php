@@ -5,7 +5,7 @@ require_once '../include/func_php_core.php';
 // get_data.php
 header('Content-Type: application/json');
 
-#Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+#Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
 $basename       = pathinfo(getcwd())['basename'];
 $dbFilenameSub  = '../database/sensordata.db';
 $dbFilenameRoot = 'database/sensordata.db';

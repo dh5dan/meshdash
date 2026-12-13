@@ -9,7 +9,7 @@ echo '<!DOCTYPE html>';
 echo '<html lang="' . $userLang . '">';
 echo '<head><title>Nachrichtendaten ab x Tage löschen löschen</title>';
 
-#Prevnts UTF8 Errors on misconfigured php.ini
+#Prevents UTF8 Errors on misconfigured php.ini
 ini_set( 'default_charset', 'UTF-8' );
 
 echo '<script type="text/javascript" src="../jquery/jquery.min.js"></script>';

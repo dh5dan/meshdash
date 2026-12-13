@@ -107,7 +107,7 @@ function getLocalIpAddressesWin(): array
 }
 function getSendCmdFavorites(): bool|array
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/send_cmd_favorites.db';
     $dbFilenameRoot = 'database/send_cmd_favorites.db';
@@ -157,7 +157,7 @@ function deleteFavorite($favoriteCmd): bool
         return false;
     }
 
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/send_cmd_favorites.db';
     $dbFilenameRoot = 'database/send_cmd_favorites.db';
@@ -189,7 +189,7 @@ function addFavorite($deleteFavoriteCmd, $favoriteCmd, $favoriteCmdDesc): bool
         return false;
     }
 
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/send_cmd_favorites.db';
     $dbFilenameRoot = 'database/send_cmd_favorites.db';

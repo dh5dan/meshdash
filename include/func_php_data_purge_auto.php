@@ -29,7 +29,7 @@ function saveSettingsAutoPurge(): bool
 }
 function deletePurgeWriteMutex($procMutexName): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/write_mutex.db';
     $dbFilenameRoot = 'database/write_mutex.db';

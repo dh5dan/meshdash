@@ -4,6 +4,16 @@ use JetBrains\PhpStorm\NoReturn;
 
 function initDatabases(): bool
 {
+    #Ackn/MSGID
+    if (!file_exists('database/ackn_data.db'))
+    {
+        initSQLiteDatabase('ackn_data');
+    }
+    else
+    {
+        checkDbIntegrity('ackn_data');
+    }
+
     # Migrations.db muss als erstes erzeugt werden!
     if (!file_exists('database/db_migrations.db'))
     {
@@ -153,6 +163,8 @@ function initDatabases(): bool
     {
         checkDbIntegrity('telemetrie_data');
     }
+
+
 
     return true;
 }
@@ -1050,6 +1062,40 @@ function initSQLiteDatabase($database): bool
         addIndex('telemetrie_data', 'telemetrie_data','idx_timestamps', 'timestamps');
         addIndex('telemetrie_data', 'telemetrie_data','idx_src', 'src');
         addIndex('telemetrie_data', 'telemetrie_data','idx_src_ts', 'src, timestamps');
+    }
+    elseif ($database == 'ackn_data')
+    {
+        #0: OFF – SQLite führt keine Synchronisierung durch (geringe Sicherheit, aber schnellere Schreiboperationen).
+        #1: NORMAL – Standardmodus, SQLite führt eine Synchronisierung durch, aber nicht für alle Schreibvorgänge (bessere Sicherheit, aber etwas langsamer).
+        #2: FULL – höchste Sicherheit, bei dem alle Schreibvorgänge synchronisiert werden (höchste Sicherheit, aber auch langsamer).
+
+        #Open Database
+        $db = new SQLite3('database/ackn_data.db');
+        $db->exec('PRAGMA journal_mode = wal;');
+        $db->exec('PRAGMA synchronous = NORMAL;');
+
+        // Tabelle erstellen wenn nicht vorhanden
+        $db->exec("CREATE TABLE IF NOT EXISTS ackn_data 
+                                (
+                                  acknId INTEGER PRIMARY KEY AUTOINCREMENT,              
+                                  timestamps DATETIME DEFAULT CURRENT_TIMESTAMP,
+                                  type TEXT,
+                                  msgId TEXT,
+                                  dst INTEGER,
+                                  statusId INTEGER,
+                                  fromCall TEXT,
+                                  via TEXT
+                                )
+                ");
+
+        #Close and write Back WAL
+        $db->close();
+        unset($db);
+
+        #Set Index
+        addIndex('ackn_data', 'ackn_data','idx_timestamps', 'timestamps');
+        addIndex('ackn_data', 'ackn_data','idx_msgId', 'msgId');
+        addIndex('ackn_data', 'ackn_data','idx_src_ts', 'msgId, timestamps');
     }
 
     return true;

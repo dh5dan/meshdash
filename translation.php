@@ -1,7 +1,7 @@
 <?php
 function loadLanguageDictionary($langCode = 'de')
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/translation.db';
     $dbFilenameRoot = 'database/translation.db';

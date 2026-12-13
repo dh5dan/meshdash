@@ -473,7 +473,7 @@ function checkSensor($resGetSensorData): bool
         #########################################
         ######### Check INA226
         #########################################
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basenameIna226       = pathinfo(getcwd())['basename'];
         $dbFilenameSubIna226  = '../database/sensor_th_ina226.db';
         $dbFilenameRootIna226 = 'database/sensor_th_ina226.db';
@@ -706,7 +706,7 @@ function checkSensor($resGetSensorData): bool
         #########################################
         ######### Check Temp
         #########################################
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basenameTemp       = pathinfo(getcwd())['basename'];
         $dbFilenameSubTemp  = '../database/sensor_th_temp.db';
         $dbFilenameRootTemp = 'database/sensor_th_temp.db';
@@ -876,7 +876,7 @@ function checkSensor($resGetSensorData): bool
 }
 function checkSensorAlertCount(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basenameIna226       = pathinfo(getcwd())['basename'];
     $dbFilenameSubIna226  = '../database/sensor_th_ina226.db';
     $dbFilenameRootIna226 = 'database/sensor_th_ina226.db';
@@ -1134,7 +1134,7 @@ function resetSensorAlertCounter($sensor, $sensorType): bool
 {
     if ($sensor == 'temp')
     {
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basename       = pathinfo(getcwd())['basename'];
         $dbFilenameSub  = '../database/sensor_th_temp.db';
         $dbFilenameRoot = 'database/sensor_th_temp.db';
@@ -1176,7 +1176,7 @@ function resetSensorAlertCounter($sensor, $sensorType): bool
 
     if ($sensor == 'ina226')
     {
-        #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+        #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
         $basename       = pathinfo(getcwd())['basename'];
         $dbFilenameSub  = '../database/sensor_th_ina226.db';
         $dbFilenameRoot = 'database/sensor_th_ina226.db';
@@ -1420,7 +1420,7 @@ function setSensorData2($sensorData): bool
 }
 function setSensorData($sensorData): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensordata.db';
     $dbFilenameRoot = 'database/sensordata.db';
@@ -1506,7 +1506,7 @@ function setSensorData($sensorData): bool
 }
 function disableAllIna226Sensors(): bool
 {
-    #Ermitte Aufrufpfad um Datenbankpfad korrekt zu setzten
+    #Ermittel Aufrufpfad, um Datenbankpfad korrekt zu setzten
     $basename       = pathinfo(getcwd())['basename'];
     $dbFilenameSub  = '../database/sensor_th_ina226.db';
     $dbFilenameRoot = 'database/sensor_th_ina226.db';
